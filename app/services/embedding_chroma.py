@@ -1,44 +1,47 @@
+from typing import List
 from langchain_community.document_loaders import Docx2txtLoader
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_openai import OpenAIEmbeddings
 from pathlib import Path
 from langchain_chroma import Chroma
+from langchain_core.documents import Document
 from langchain_classic.embeddings import CacheBackedEmbeddings
 from langchain_classic.storage import LocalFileStore
+from pydantic import BaseModel
 
-def get_embedding():
+# Pydantic model for expenditure data
+class Expenditure(BaseModel):
+    date: str
+    description: str
+    category: str
+    amount: float
+
+def get_embedding_model():
     base_embedding = OpenAIEmbeddings(model="text-embedding-3-small")
-
     store = LocalFileStore("./cache/")
-
-    #캐시선언
-    cached_embedding = CacheBackedEmbeddings.from_bytes_store(
-        base_embedding,
-        store,
-        namespace = base_embedding.model
+    return CacheBackedEmbeddings.from_bytes_store(
+        base_embedding, store, namespace=base_embedding.model
     )
 
-    text_splitter = RecursiveCharacterTextSplitter(
-        chunk_size=1500,
-        chunk_overlap=200
+def save_expenditures(expenditures: List[Expenditure]):
+    """
+    Saves a list of expenditures to the Chroma database.
+    """
+    embedding_model = get_embedding_model()
+    db = Chroma(
+        persist_directory="./chroma",
+        embedding_function=embedding_model,
+        collection_name="expenditures"
     )
 
-    #파일읽어 쪼개기
-    BASE_DIR = Path(__file__).resolve().parent.parent
-    doc_path = BASE_DIR / 'tax.docx'
-    loader = Docx2txtLoader(doc_path)
-    document_list = loader.load_and_split(text_splitter=text_splitter)
+    documents = []
+    for exp in expenditures:
+        doc = Document(
+            page_content=f"Date: {exp.date}, Description: {exp.description}, Category: {exp.category}, Amount: {exp.amount}",
+            metadata=exp.model_dump()
+        )
+        documents.append(doc)
 
-#     vectorstore = InMemoryVectorStore.from_documents(
-#         document_list,
-#         cached_embedder
-#     )
-    #쪼갠 파일을 임베딩하여 chroma에 저장
-    database = Chroma.from_documents(
-        documents=document_list,
-        embedding=cached_embedding,
-        collection_name='chroma-tax',
-        persist_directory="./chroma"
-    )
+    db.add_documents(documents)
+    print(f"Successfully saved {len(documents)} expenditures to ChromaDB.")
 
-    return "ok"
