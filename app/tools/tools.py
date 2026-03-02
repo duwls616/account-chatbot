@@ -1,5 +1,6 @@
 from langchain.tools import tool
-from app.services.embedding_chroma import save_expenditures, Expenditure
+from app.models import Expenditure
+from app.services.embedding_chroma import save_expenditures
 from langchain_openai import ChatOpenAI
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.output_parsers import StrOutputParser

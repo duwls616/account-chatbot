@@ -17,3 +17,6 @@ cache/
 
 #idea
 /.idea/
+
+# Gemini CLI (may contain API keys)
+.gemini/settings.json

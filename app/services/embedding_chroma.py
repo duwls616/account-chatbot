@@ -7,15 +7,9 @@ from langchain_chroma import Chroma
 from langchain_core.documents import Document
 from langchain_classic.embeddings import CacheBackedEmbeddings
 from langchain_classic.storage import LocalFileStore
-from pydantic import BaseModel
+from app.models import Expenditure
 
-# Pydantic model for expenditure data
-class Expenditure(BaseModel):
-    date: str
-    description: str
-    category: str
-    amount: float
-
+# 캐시로부터 임베딩된 메시지 가져오기
 def get_embedding_model():
     base_embedding = OpenAIEmbeddings(model="text-embedding-3-small")
     store = LocalFileStore("./cache/")
